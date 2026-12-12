@@ -21,7 +21,7 @@
         <OsmoseOverview :overview="overview" :loading="loading" />
       </div>
       <div id="levels">
-        <div class="component" v-if="overview[1] > 0">
+        <div class="component" v-if="overview[1] > 0 && !loading">
           <h3>
             Level 1 (Major issues)
             <span title="View issues">
@@ -34,8 +34,8 @@
               </a>
             </span>
           </h3>
-          <p class="note" v-if="overview[1] > 500">
-            * Showing statistics for 500 issues
+          <p class="note" v-if="overview[1] > 10000">
+            * Showing statistics for 10000 issues
           </p>
           <BarChart
             :chart-data="{
@@ -48,7 +48,7 @@
           />
         </div>
 
-        <div class="component" v-if="overview[2] > 0">
+        <div class="component" v-if="overview[2] > 0 && !loading">
           <h3>
             Level 2 (Intermediate issues)
             <span title="View issues">
@@ -62,8 +62,8 @@
             </span>
           </h3>
 
-          <p class="note" v-if="overview[2] > 500">
-            * Showing statistics for 500 issues
+          <p class="note" v-if="overview[2] > 10000">
+            * Showing statistics for 10000 issues
           </p>
           <BarChart
             :chart-data="{
@@ -76,7 +76,7 @@
           />
         </div>
 
-        <div class="component" v-if="overview[3] > 0">
+        <div class="component" v-if="overview[3] > 0 && !loading">
           <h3>
             Level 3 (Minor issues)
             <span title="View issues">
@@ -89,8 +89,8 @@
               </a>
             </span>
           </h3>
-          <p class="note" v-if="overview[3] > 500">
-            * Showing statistics for 500 issues
+          <p class="note" v-if="overview[3] > 10000">
+            * Showing statistics for 10000 issues
           </p>
           <BarChart
             :chart-data="{
@@ -105,15 +105,15 @@
 
         <div class="component" v-if="places.length > 0">
           <PlaceCounts :places="places" />
-          <p class="note" v-if="overview[1] + overview[2] + overview[3] > 1500">
-            * Showing statistic for a maximum 1500 issues
+          <p class="note" v-if="overview[1] + overview[2] + overview[3] > 30000">
+            * Showing statistic for a maximum 30000 issues
           </p>
         </div>
         <div class="component" v-if="pic.length > 0">
           <h3>Partners in Crime</h3>
           <PartnerInCrime :pic="pic" />
-          <p class="note" v-if="overview[1] + overview[2] + overview[3] > 1500">
-            * Showing statistic for a maximum 1500 issues
+          <p class="note" v-if="overview[1] + overview[2] + overview[3] > 30000">
+            * Showing statistic for a maximum 30000 issues
           </p>
         </div>
       </div>
@@ -152,7 +152,6 @@ export default {
       level1: {},
       level2: {},
       level3: {},
-      issues: {},
       places: [],
       pic: [],
       loading: true,
@@ -173,6 +172,7 @@ export default {
       this.pic = [];
       this.loading = true;
     },
+    // Search username > Get user ID from whosthat > Get OSM profile > Get Osmose data
     async getSearch(event) {
       this.username = event;
       try {
@@ -210,9 +210,7 @@ export default {
     async getOsmoseData() {
       const levels = [1, 2, 3];
       try {
-        const OSMOSE_API = "https://osmose.openstreetmap.fr/api/0.3/user";
-        const OSMOSE_API_GEOJSON = "https://osmose.openstreetmap.fr//api/0.3/issues.geojson?full=true&username=dmich9&level=1&limit=10000";
-        await this.osmProfile;
+        const OSMOSE_API = "https://osmose.openstreetmap.fr/api/0.3/issues.geojson?full=true";
 
         // Overview
         const overview = (
@@ -225,46 +223,46 @@ export default {
 
         // Issues
         const allIssues = {
-          issues: [],
+          features: [],
         };
 
         for (const level of levels) {
           const levelData = (
             await axios.get(
-              `${OSMOSE_API}/${this.osmProfile.display_name}?level=${level}`
+              `${OSMOSE_API}&username=${this.osmProfile.display_name}&level=${level}&limit=10000`
             )
           ).data;
-          allIssues.issues.push(...levelData.issues);
+          allIssues.features.push(...levelData.features);
           this[`level${level}`] = this.count(levelData, "menu");
         }
 
-
-
-        // Places
+        // Places of issues
         this.places = Object.entries(this.count(allIssues, "country")).sort(
           (a, b) => b[1] - a[1]
         );
 
         // Partner in Crime
-        let pic = allIssues.issues
-          .map((issue) => issue.elems.map((elem) => elem.username))
+        let pic = allIssues.features
+          .map((feature) => feature.properties.elems.map((elem) => elem.username))
           .flat()
           .reduce((accum, i) => {
             accum[i] = accum[i] ? accum[i] + 1 : 1;
             return accum;
           }, {});
-
+        
+        // Remove the selected user from the Partner in Crime list
         delete pic[this.osmProfile.display_name];
 
         this.pic = Object.entries(pic).sort((a, b) => b[1] - a[1]);
+
       } catch (error) {
         console.log(error);
         alert("There was an error retrieving the Osmose issues")
       }
     },
     count(data, type) {
-      const counts = data.issues
-        .map((issue) => (issue[type]["en"] ? issue[type]["en"] : issue[type]))
+      const counts = data.features
+        .map((feature) => (feature.properties[type]))
         .reduce((accum, i) => {
           accum[i] = accum[i] ? accum[i] + 1 : 1;
           return accum;
