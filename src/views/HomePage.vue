@@ -176,7 +176,7 @@ export default {
       this.username = event;
       try {
         let whosthat = await axios.get(
-          `https://whosthat.osmz.ru/whosthat.php?action=names&q=${event}`
+          `https://whosthat.osmz.ru/whosthat.php?action=names&q=${event}&password=AezdSlIG8wN2%26%2A`
         );
         this.searchResults = whosthat.data;
       } catch (error) {
