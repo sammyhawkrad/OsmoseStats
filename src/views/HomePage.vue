@@ -203,6 +203,7 @@ export default {
         this.osmProfile = user;
       } catch (error) {
         console.log(error);
+        alert("There was an error getting OSM profile")
       }
     },
     async getOsmoseData() {
@@ -218,19 +219,19 @@ export default {
 
         const level1 = (
           await axios.get(
-            `${OSMOSE_API}/${this.osmProfile.display_name}?level=1`
+            `${OSMOSE_API}/${this.osmProfile.display_name}?level=1&limit=10000`
           )
         ).data;
 
         const level2 = (
           await axios.get(
-            `${OSMOSE_API}/${this.osmProfile.display_name}?level=2`
+            `${OSMOSE_API}/${this.osmProfile.display_name}?level=2&limit=10000`
           )
         ).data;
 
         const level3 = (
           await axios.get(
-            `${OSMOSE_API}/${this.osmProfile.display_name}?level=3`
+            `${OSMOSE_API}/${this.osmProfile.display_name}?level=3&limit=10000`
           )
         ).data;
 
@@ -247,6 +248,7 @@ export default {
           (a, b) => b[1] - a[1]
         );
 
+        // Partner in Crime
         let pic = allLevels.issues
           .map((issue) => issue.elems.map((elem) => elem.username))
           .flat()
@@ -260,6 +262,7 @@ export default {
         this.pic = Object.entries(pic).sort((a, b) => b[1] - a[1]);
       } catch (error) {
         console.log(error);
+        alert("There was an error retrieving the Osmose issues")
       }
     },
     count(data, type) {
