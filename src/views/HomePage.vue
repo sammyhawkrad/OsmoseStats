@@ -152,6 +152,7 @@ export default {
       level1: {},
       level2: {},
       level3: {},
+      issues: {},
       places: [],
       pic: [],
       loading: true,
@@ -207,49 +208,45 @@ export default {
       }
     },
     async getOsmoseData() {
+      const levels = [1, 2, 3];
       try {
         const OSMOSE_API = "https://osmose.openstreetmap.fr/api/0.3/user";
+        const OSMOSE_API_GEOJSON = "https://osmose.openstreetmap.fr//api/0.3/issues.geojson?full=true&username=dmich9&level=1&limit=10000";
         await this.osmProfile;
 
+        // Overview
         const overview = (
           await axios.get(
             `https://osmose.openstreetmap.fr/api/0.3/user_count/${this.osmProfile.display_name}`
           )
         ).data;
 
-        const level1 = (
-          await axios.get(
-            `${OSMOSE_API}/${this.osmProfile.display_name}?level=1&limit=10000`
-          )
-        ).data;
+        this.overview = overview;
 
-        const level2 = (
-          await axios.get(
-            `${OSMOSE_API}/${this.osmProfile.display_name}?level=2&limit=10000`
-          )
-        ).data;
-
-        const level3 = (
-          await axios.get(
-            `${OSMOSE_API}/${this.osmProfile.display_name}?level=3&limit=10000`
-          )
-        ).data;
-
-        // Merge all levels into one object
-        const allLevels = {
-          issues: [...level1.issues, ...level2.issues, ...level3.issues],
+        // Issues
+        const allIssues = {
+          issues: [],
         };
 
-        this.overview = overview;
-        this.level1 = this.count(level1, "menu");
-        this.level2 = this.count(level2, "menu");
-        this.level3 = this.count(level3, "menu");
-        this.places = Object.entries(this.count(allLevels, "country")).sort(
+        for (const level of levels) {
+          const levelData = (
+            await axios.get(
+              `${OSMOSE_API}/${this.osmProfile.display_name}?level=${level}`
+            )
+          ).data;
+          allIssues.issues.push(...levelData.issues);
+          this[`level${level}`] = this.count(levelData, "menu");
+        }
+
+
+
+        // Places
+        this.places = Object.entries(this.count(allIssues, "country")).sort(
           (a, b) => b[1] - a[1]
         );
 
         // Partner in Crime
-        let pic = allLevels.issues
+        let pic = allIssues.issues
           .map((issue) => issue.elems.map((elem) => elem.username))
           .flat()
           .reduce((accum, i) => {
